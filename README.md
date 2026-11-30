@@ -25,15 +25,30 @@ GitHub Pages, so it works on school networks that block other sites.
 | Day 1: Files, folders, and your first repository | A File Explorer practice (paths, file extensions), the Three Places sort, four missions in a practice GitHub Desktop (create a file, commit, commit again, publish), and an exit ticket |
 | Day 2: Pull, undo, and Unity on your own | Pull a change from GitHub and undo a commit (three missions), Commit Detective, a commit-or-ignore sort for a Unity project, choosing the Unity Git ignore, six Unity missions, and an exit ticket |
 | Day 3: Working in a group | Team missions (rejected push, pull and merge, a conflict), folder ownership, a team repo agreement, Repo Rescue, and an exit ticket |
-| My results | Name and class period, a progress table, and a Word download |
+| My results | Name and class period, a completion status, the turn-in steps, and a Word download |
 
 Use it beside the lesson plan: after students practice a step here, do the same step for
 real in the real File Explorer, GitHub Desktop, and Unity.
 
-## Turning work in
+## Turning work in on Google Classroom
 
-On the My results page, students enter their name and class period and download a Word
-file. They turn that file in on Google Classroom. A Copy button is there too.
+A web page cannot upload a file into Google Classroom for a student, so the site makes the
+hand-off as short as possible:
+
+1. On the My results page the student types a name and class period, then clicks
+   **Download my completion file (Word)**.
+2. They click **Open Google Classroom** and open your assignment.
+3. They choose Add or create, then File, pick the downloaded file, and click Turn in.
+
+The Word file shows: name, class period, **COMPLETE** or **NOT COMPLETE YET**, activities
+finished, points, the date, each activity with its score and the date it was finished, the
+team repo agreement, and a completion code.
+
+**Verify page.** At `#/verify` (linked in the footer as "Teacher: verify a completion
+file"), type the name, period, activities finished, points, date, and code printed in the
+file. If they match, the numbers were not edited. This is only a quick check against
+casual edits, because the code is computed by the page's own code. Use Classroom's
+turn-in time and your own check of a few activities for anything that matters.
 
 Progress is saved only in each student's own browser (localStorage), under the key
 `fgl:v1`. The key never changes, so uploading a new version of the site does not erase
@@ -57,4 +72,5 @@ The practice windows run a small simulator, not the real app. It is deliberately
 
 - Questions, sorting cards, and missions are all in `activities.js`.
 - The mock GitHub Desktop is `simui.js`, and the simulator behind it is `engine.js`.
+- The completion file and code are in `results.js`.
 - Colors and layout are in `style.css`.

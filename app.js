@@ -130,25 +130,43 @@
       if (!FGL.store.data.period.trim()) { msg.className = "quiz-result error"; msg.textContent = "Type your class period first."; period.focus(); return false; }
       return true;
     }
+    var left = s.rows.filter(function (r) { return !r.done; });
+    var statusBox = s.complete
+      ? h("div", { class: "status-box complete", role: "status" }, h("strong", { text: "Complete" }), h("span", { text: " All " + s.count + " activities are done. Your file will say COMPLETE." }))
+      : h("div", { class: "status-box incomplete", role: "status" },
+          h("strong", { text: "Not complete yet" }),
+          h("span", { text: " " + left.length + " of " + s.count + " activities are left. A file you download now will say NOT COMPLETE YET." }),
+          h("ul", {}, [1, 2, 3].map(function (n) {
+            var k = left.filter(function (r) { return r.day === n; }).length;
+            return k ? h("li", {}, h("a", { href: "#/day" + n, text: "Day " + n + ": " + k + " activit" + (k === 1 ? "y" : "ies") + " left" })) : null;
+          })));
+    var dlBtn = h("button", { type: "button", class: "primary", text: "Download my completion file (Word)", onclick: function () {
+      if (!need()) return;
+      var f = FGL.downloadResults();
+      msg.className = "quiz-result good";
+      msg.textContent = "Downloaded " + f + ". Next, open Google Classroom (step 2) and attach that file.";
+    } });
     return [
-      pageHeader("My results", "Check what you have finished, then download your results and turn the file in on Google Classroom.", "d3"),
+      pageHeader("My results", "Check what you have finished, then download your completion file and turn it in on Google Classroom.", "d3"),
       h("div", { class: "page-body" },
+        statusBox,
         h("div", { class: "results-top" },
           h("div", { class: "field" }, h("label", { for: "r-name", text: "Your name" }), name),
           h("div", { class: "field" }, h("label", { for: "r-period", text: "Class period" }), period),
           h("p", { class: "big-score", text: s.doneCount + " of " + s.count + " activities done \u00b7 " + s.score + " of " + s.max + " points" })),
+        h("section", { class: "turnin", "aria-labelledby": "turnin-h" },
+          h("h2", { id: "turnin-h", text: "Turn it in on Google Classroom" }),
+          h("ol", {},
+            h("li", {}, h("div", {}, h("strong", { text: "Download your completion file. " }), "It is a Word file with your name, your class period, your score, the date, and a completion code."), h("div", { class: "row-actions" }, dlBtn)),
+            h("li", {}, h("div", {}, h("strong", { text: "Open Google Classroom " }), "and open the assignment for this lab."), h("div", { class: "row-actions" }, h("a", { class: "btn", href: "https://classroom.google.com", target: "_blank", rel: "noopener", text: "Open Google Classroom" }))),
+            h("li", {}, h("div", {}, h("strong", { text: "Attach the file and turn in. " }), "In the assignment, choose Add or create, then File. Pick the file you just downloaded (it ends in -completion.docx), then click Turn in.")))),
+        h("h2", { class: "sub", text: "Your progress" }),
         h("div", { class: "table-wrap" }, table),
         h("div", { class: "row-actions" },
-          h("button", { type: "button", class: "primary", text: "Download my results (Word)", onclick: function () {
-            if (!need()) return;
-            var f = FGL.downloadResults();
-            msg.className = "quiz-result good";
-            msg.textContent = "Downloaded " + f + ". Now turn that file in on Google Classroom.";
-          } }),
           h("button", { type: "button", text: "Copy my results", onclick: function () {
             if (!need()) return;
             var t = FGL.summaryText();
-            var done = function () { msg.className = "quiz-result good"; msg.textContent = "Copied. Paste it into Google Classroom."; };
+            var done = function () { msg.className = "quiz-result good"; msg.textContent = "Copied. You can paste it into Google Classroom, but your teacher wants the Word file."; };
             var fail = function () { msg.className = "quiz-result error"; msg.textContent = "Copy was blocked. Use Download instead."; };
             if (navigator.clipboard && root.isSecureContext) navigator.clipboard.writeText(t).then(done, fail); else fail();
           } }),
@@ -160,11 +178,43 @@
     ];
   }
 
+  // Teacher tool: re-computes the completion code printed in a student's file.
+  function renderVerify() {
+    var out = h("div", { class: "verify-out", role: "status", "aria-live": "polite" });
+    function field(id, label, hint, ph) {
+      return h("div", { class: "field" }, h("label", { for: id, text: label }), hint ? h("span", { class: "hint", text: hint }) : null, h("input", { type: "text", id: id, placeholder: ph || "", autocomplete: "off" }));
+    }
+    var form = h("div", { class: "verify" },
+      field("v-name", "Student name", "Exactly as it appears in the file", ""),
+      field("v-period", "Class period", "", ""),
+      field("v-done", "Activities finished", "The number before \"of\" in the file, for example 15", "15"),
+      field("v-score", "Points", "The number before \"of\" after Points, for example 74", "74"),
+      field("v-date", "Created date", "Year-month-day, for example 2026-12-01", "2026-12-01"),
+      field("v-code", "Completion code", "From the bottom of the file, for example 7K2P-9QX1", ""),
+      h("div", { class: "row-actions" }, h("button", { type: "button", class: "primary", text: "Check the code", onclick: function () {
+        var v = function (id) { return document.getElementById(id).value.trim(); };
+        if (!v("v-name") || !v("v-period") || !v("v-done") || !v("v-score") || !v("v-date") || !v("v-code")) { out.className = "verify-out bad"; out.textContent = "Fill in every box first."; return; }
+        var done = Number(v("v-done")), score = Number(v("v-score"));
+        var want = FGL.completionCode(v("v-name"), v("v-period"), score, done, v("v-date"));
+        var got = v("v-code").toUpperCase();
+        if (want === got) { out.className = "verify-out good"; out.textContent = "Match. These numbers go with that code."; }
+        else { out.className = "verify-out bad"; out.textContent = "No match. Something in the file may have been changed, or a value was typed differently (check spelling, the date, and the numbers)."; }
+      } })),
+      out);
+    return [
+      pageHeader("Teacher: verify a completion file", "Type the details printed in a student's Word file. If the code matches, the numbers were not edited.", "d5"),
+      h("div", { class: "page-body" },
+        h("p", { class: "lead", text: "This is a quick check against casual edits. The code is made by this page's own code, so it is not a security feature. Class code and the time the file was turned in on Google Classroom are still your best evidence." }),
+        form)
+    ];
+  }
+
   function route() {
     var hash = (root.location.hash || "#/").replace(/^#\/?/, "");
     var content;
     if (hash === "" || hash === "home") content = renderHome();
     else if (hash === "results") content = renderResults();
+    else if (hash === "verify") content = renderVerify();
     else content = renderDay(hash);
     FGL.clear(main);
     FGL.add(main, content);

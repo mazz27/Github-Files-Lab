@@ -294,3 +294,23 @@ button.fe-btn:hover:not(:disabled) { box-shadow: none; transform: none; text-dec
   .gd-pick { min-width: 6rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- turn-in panel, status, verify ---------- */
+.status-box { max-width: 60rem; margin: 0 0 1.25rem; padding: 0.9rem 1.2rem; border: 2px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); }
+.status-box strong { font-family: var(--display); font-size: 1.3rem; }
+.status-box ul { margin: 0.5rem 0 0; padding-left: 1.2rem; }
+.status-box.complete { background: var(--green-tint); border-color: var(--green); box-shadow: 4px 4px 0 var(--green); }
+.status-box.incomplete { background: var(--amber-tint); border-color: #b88700; box-shadow: 4px 4px 0 #d19a00; }
+.turnin { max-width: 60rem; background: var(--white); border: 2px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow); padding: 1.2rem 1.5rem 1.4rem; border-top: 10px solid var(--accent); margin: 0 0 1.5rem; }
+.turnin h2 { margin: 0 0 0.6rem; font-family: var(--display); font-size: 1.4rem; letter-spacing: -0.02em; }
+.turnin ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 1rem; }
+.turnin li::marker { font-weight: 800; }
+.turnin .row-actions { margin-top: 0.5rem; }
+h2.sub { font-family: var(--display); font-size: 1.3rem; margin: 1.5rem 0 0.6rem; }
+.verify { max-width: 34rem; }
+.verify-out { margin-top: 1rem; font-weight: 700; }
+.verify-out.good { color: var(--green); }
+.verify-out.bad { color: var(--red); }
+.hint { display: block; font-weight: 400; font-size: 0.93rem; color: var(--muted); margin-bottom: 0.25rem; }
+.foot { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; justify-content: space-between; }
+.foot a { color: var(--muted); font-size: 0.9rem; }
