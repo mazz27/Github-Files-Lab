@@ -188,7 +188,7 @@
       field("v-name", "Student name", "Exactly as it appears in the file", ""),
       field("v-period", "Class period", "", ""),
       field("v-done", "Activities finished", "The number before \"of\" in the file, for example 15", "15"),
-      field("v-score", "Points", "The number before \"of\" after Points, for example 74", "74"),
+      field("v-score", "Points", "The number before \"of\" after Points, for example 73", "73"),
       field("v-date", "Created date", "Year-month-day, for example 2026-12-01", "2026-12-01"),
       field("v-code", "Completion code", "From the bottom of the file, for example 7K2P-9QX1", ""),
       h("div", { class: "row-actions" }, h("button", { type: "button", class: "primary", text: "Check the code", onclick: function () {

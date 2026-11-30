@@ -530,7 +530,6 @@
   var Q = {
     day1: [
       { q: "A file notes.txt is in the folder Docs, inside MyGame, inside GameDesign, on the C: drive. What is its path?", options: ["C:\\GameDesign\\MyGame\\Docs\\notes.txt", "C:\\Docs\\MyGame\\GameDesign\\notes.txt", "GameDesign/Docs/notes.txt", "notes.txt\\Docs\\MyGame\\GameDesign"], answer: 0, explain: "A path starts at the drive and goes from the outside folder inward, ending with the file name." },
-      { q: "A friend says \"My project is in the cloud, so it is safe.\" What could still go wrong?", type: "multi", options: ["Deleting a file syncs to every copy", "Two people can overwrite each other", "There is no labeled history of changes", "The files turn into a different file type"], answer: [0, 1, 2], explain: "Sync copies mistakes as well as good work, and it does not keep labeled save points. Files do not change type." },
       { q: "Where is the Downloads folder?", options: ["On the internet", "In your Google Drive", "A folder on this computer's drive", "On GitHub"], answer: 2, explain: "Downloads is an ordinary folder on this computer, usually inside your user folder. It is not an online place." }
     ],
     day2: [
@@ -583,7 +582,7 @@
       ], ["Local only", "Cloud only", "Both (synced)", "GitHub"], { id: "places", itemHead: "Card", pickHead: "Where does it live?" });
     } },
     { id: "d1-sim", day: 1, title: "GitHub Desktop practice: your first repository", max: 4, intro: "Four missions in a practice copy of GitHub Desktop.", mount: simBody(simFirstRepoConfig) },
-    { id: "d1-quiz", day: 1, title: "Exit ticket", max: 6, intro: "Paths, cloud files, and commits.", mount: function (b, a) { quizBody(b, a, Q.day1all, { id: "d1q" }); } },
+    { id: "d1-quiz", day: 1, title: "Exit ticket", max: 5, intro: "Paths, downloads, and commits.", mount: function (b, a) { quizBody(b, a, Q.day1all, { id: "d1q" }); } },
 
     { id: "d2-sim", day: 2, title: "GitHub Desktop practice: pull and undo", max: 3, intro: "Three missions in a practice copy of GitHub Desktop.", mount: simBody(simPullUndoConfig) },
     { id: "d2-detective", day: 2, title: "Commit Detective", max: 4, intro: "Read a history and answer questions.", mount: detectiveBody },
