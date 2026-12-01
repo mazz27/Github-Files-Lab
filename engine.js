@@ -307,7 +307,7 @@
       if (pf[p] !== cf[p]) changed.push(p);
     });
     var later = changed.filter(function (p) { return cur[p] !== cf[p]; });
-    if (later.length) return { ok: false, reason: "later-changes", paths: later };
+    if (later.length) { this.note("revert-refused"); return { ok: false, reason: "later-changes", paths: later }; }
     var blocked = changed.filter(function (p) { return self.files[p] !== cur[p]; });
     if (blocked.length) return { ok: false, reason: "blocked", paths: blocked };
     changed.forEach(function (p) { if (pf[p] === undefined) delete next[p]; else next[p] = pf[p]; });

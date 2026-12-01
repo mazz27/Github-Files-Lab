@@ -4,14 +4,14 @@
   var main, navEl, chip;
 
   var GOALS = {
-    1: ["Read and write a file path, and find files without searching", "Explain local files, cloud files, and GitHub", "Create a repository, commit with clear messages, and publish it"],
-    2: ["Get a change from GitHub onto your computer, and undo a commit", "Say which parts of a Unity project to commit and which to ignore", "Save, commit, and push a Unity project, and recover from a mistake"],
-    3: ["Follow the team cycle: pull, work, commit, pull again, push", "Fix a conflict and follow folder and scene ownership", "Write a team repo agreement and diagnose common problems"]
+    1: ["Read and write a file path, and organize a project folder in File Explorer", "Explain local files, cloud files, and GitHub, and what could go wrong with each", "Create a repository, commit files separately with clear messages, discard a change, publish, and push"],
+    2: ["Get a change from GitHub, undo a commit, and merge work that changed different files", "Say which parts of a Unity project to commit and which to ignore, and audit a Changes list", "Save, commit, push, rename, and recover in a Unity project, and read a history like a detective"],
+    3: ["Follow the team cycle, fix a conflict, and handle a blocked pull", "Make good decisions in a week of team work, and write a team repo agreement", "Diagnose fourteen common problems, and explain your reasoning in writing"]
   };
   var NOTES = {
-    1: "The windows below are practice copies of File Explorer, GitHub Desktop, and github.com. Nothing here touches your real files. Then do the same steps for real with your teacher.",
-    2: "The windows below are practice copies of GitHub Desktop and a pretend Unity project. Then do the same steps for real with your own project.",
-    3: "Your teammates in this practice are pretend. In class you will do the same steps with your real team."
+    1: "The windows below are practice copies of File Explorer, GitHub Desktop, and github.com. Nothing here touches your real files. Then do the same steps for real with your teacher. Take your time: the written answers and the missions are the point.",
+    2: "The windows below are practice copies of GitHub Desktop and a pretend Unity project. Then do the same steps for real with your own project. Read every message GitHub Desktop shows, since each one teaches something.",
+    3: "Your teammates in this practice are pretend. In class you will do the same steps with your real team. The decisions in A week with your team each have one best answer, so think before you click."
   };
 
   function status(id) {
@@ -187,8 +187,8 @@
     var form = h("div", { class: "verify" },
       field("v-name", "Student name", "Exactly as it appears in the file", ""),
       field("v-period", "Class period", "", ""),
-      field("v-done", "Activities finished", "The number before \"of\" in the file, for example 15", "15"),
-      field("v-score", "Points", "The number before \"of\" after Points, for example 73", "73"),
+      field("v-done", "Activities finished", "The number before \"of\" in the file, for example 25", "25"),
+      field("v-score", "Points", "The number before \"of\" after Points, for example 139", "139"),
       field("v-date", "Created date", "Year-month-day, for example 2026-12-01", "2026-12-01"),
       field("v-code", "Completion code", "From the bottom of the file, for example 7K2P-9QX1", ""),
       h("div", { class: "row-actions" }, h("button", { type: "button", class: "primary", text: "Check the code", onclick: function () {

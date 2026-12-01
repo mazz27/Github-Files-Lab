@@ -33,16 +33,17 @@
   // Saved progress. Same key forever, and unknown fields are kept, so updates never wipe progress.
   var KEY = "fgl:v1";
   var store = FGL.store = {
-    data: { name: "", period: "", activities: {}, agreement: {} },
+    data: { name: "", period: "", activities: {}, agreement: {}, explain: {} },
     load: function () {
       try {
         var raw = root.localStorage.getItem(KEY);
         if (raw) {
           var d = JSON.parse(raw);
           if (d && typeof d === "object") {
-            store.data = Object.assign({ name: "", period: "", activities: {}, agreement: {} }, d);
+            store.data = Object.assign({ name: "", period: "", activities: {}, agreement: {}, explain: {} }, d);
             store.data.activities = store.data.activities || {};
             store.data.agreement = store.data.agreement || {};
+            store.data.explain = store.data.explain || {};
           }
         }
       } catch (e) { /* storage blocked or corrupt: start fresh */ }
@@ -53,7 +54,7 @@
     get: function (id) { return store.data.activities[id] || null; },
     setActivity: function (id, obj) { store.data.activities[id] = obj; store.save(); },
     reset: function () {
-      store.data = { name: "", period: "", activities: {}, agreement: {} };
+      store.data = { name: "", period: "", activities: {}, agreement: {}, explain: {} };
       try { root.localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
     }
   };

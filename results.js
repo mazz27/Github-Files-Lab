@@ -133,6 +133,17 @@
     var ag = d.agreement || {}, labels = [
       ["integrator", "Integrator for the main scene"], ["folders", "Folder ownership"], ["style", "Commit message style"],
       ["push", "When we push"], ["never", "What we never commit"], ["conflict", "If we get a conflict"]];
+    var ex = d.explain || {}, exIds = Object.keys(FGL.explainPrompts || {});
+    if (exIds.some(function (id) { return (ex[id] || []).some(function (t) { return (t || "").trim(); }); })) {
+      body += para("My written explanations", { bold: true, size: 28, before: 300, after: 100 });
+      exIds.forEach(function (id) {
+        var arr = ex[id] || [];
+        FGL.explainPrompts[id].forEach(function (p, i) {
+          if (!(arr[i] || "").trim()) return;
+          body += para(p, { bold: true, size: 21, after: 40 }) + para(arr[i], { size: 21, after: 160 });
+        });
+      });
+    }
     if (labels.some(function (l) { return (ag[l[0]] || "").trim(); })) {
       body += para("Team repo agreement", { bold: true, size: 28, before: 300, after: 100 });
       body += table([3000, 6360], labels.map(function (l) { return [l[1], ag[l[0]] || ""]; }), false);
