@@ -352,3 +352,22 @@ h2.sub { font-family: var(--display); font-size: 1.3rem; margin: 1.5rem 0 0.6rem
 h3.sub { font-family: var(--display); font-size: 1.15rem; margin: 1.25rem 0 0.4rem; }
 @media (max-width: 1000px) { .fs-grid { grid-template-columns: 1fr; } }
 .scn-opt:disabled { opacity: 1; cursor: default; color: var(--ink); box-shadow: none; }
+
+/* Branch picker in the practice GitHub Desktop */
+.gd-branchbtn { background: transparent; color: var(--white); border: 0; border-right: 1px solid #4b5360; border-radius: 0; box-shadow: none; align-items: flex-start; text-align: left; cursor: pointer; }
+.gd-branchbtn:hover:not(:disabled) { background: #3b434d; transform: none; box-shadow: none; }
+.gd-branches { padding: 0.7rem; display: grid; gap: 0.6rem; background: #f1f3fa; border-bottom: 2px solid var(--ink); }
+.gd-brhead { margin: 0; font-weight: 700; }
+.gd-branchlist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.gd-brpick { font-family: var(--mono); font-size: 0.9rem; box-shadow: none; padding: 0.25rem 0.6rem; }
+.gd-branchlist li.cur .gd-brpick { background: var(--green-tint); border-color: var(--green); color: #0e5a28; opacity: 1; }
+.gd-brnew { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+.gd-brmerge { display: grid; gap: 0.4rem; justify-items: start; }
+.gd-brmergebtn { box-shadow: none; font-family: var(--mono); font-size: 0.9rem; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .gd-brnew { grid-template-columns: minmax(0, 1fr); } }
+.branch-names { margin: 0 0 1rem; } .branch-names h2 { margin: 0 0 0.3rem; font-size: 1.15rem; } .branch-names p { margin: 0 0 0.6rem; }
+.gd-brmergebtn { border: 2px solid var(--ink); background: var(--white); text-decoration: none; padding: 0.3rem 0.7rem; }
+
+.sim-missions-btns { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+button.undo-btn { font-weight: 600; }
+button.undo-btn:disabled { opacity: 0.5; cursor: not-allowed; }

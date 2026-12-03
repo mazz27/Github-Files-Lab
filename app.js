@@ -4,9 +4,9 @@
   var main, navEl, chip;
 
   var GOALS = {
-    1: ["Read and write a file path, and organize a project folder in File Explorer", "Explain local files, cloud files, and GitHub, and what could go wrong with each", "Create a repository, commit files separately with clear messages, discard a change, publish, and push"],
-    2: ["Get a change from GitHub, undo a commit, and merge work that changed different files", "Say which parts of a Unity project to commit and which to ignore, and audit a Changes list", "Save, commit, push, rename, and recover in a Unity project, and read a history like a detective"],
-    3: ["Follow the team cycle, fix a conflict, and handle a blocked pull", "Make good decisions in a week of team work, and write a team repo agreement", "Diagnose fourteen common problems, and explain your reasoning in writing"]
+    1: ["Read and write a file path, and organize a project folder in File Explorer", "Explain local files, cloud files, and GitHub, and what could go wrong with each", "Make a branch for the day, commit files separately with clear messages, discard a change, publish, and push"],
+    2: ["Get a change from GitHub, undo a commit, and merge work that changed different files", "Say which parts of a Unity project to commit and which to ignore", "Make your Day 2 branch, then save, commit, publish, push, rename, and recover in a Unity project"],
+    3: ["Work on your own branch, merge it into main, follow the team cycle, and fix a conflict", "Make good decisions in a week of team work, and write a team repo agreement", "Diagnose common problems, and explain your reasoning in writing"]
   };
   var NOTES = {
     1: "The windows below are practice copies of File Explorer, GitHub Desktop, and github.com. Nothing here touches your real files. Then do the same steps for real with your teacher. Take your time: the written answers and the missions are the point.",
@@ -125,6 +125,11 @@
         h("td", { text: "Day " + r.day }), h("td", { text: r.title }), h("td", { text: r.status }), h("td", { text: r.done ? r.score + " of " + r.max : "-" })));
     });
     table.appendChild(tb);
+    var brFields = [["1", "Day 1 branch"], ["2", "Day 2 branch"], ["3", "Day 3 branch"]].map(function (b) {
+      var inp = h("input", { type: "text", id: "r-branch-" + b[0], value: (FGL.store.data.branches || {})["day" + b[0]] || "", autocomplete: "off", placeholder: "day" + b[0] + "-yourname" });
+      inp.addEventListener("input", function () { FGL.store.data.branches = FGL.store.data.branches || {}; FGL.store.data.branches["day" + b[0]] = inp.value; FGL.store.save(); });
+      return h("div", { class: "field" }, h("label", { for: "r-branch-" + b[0], text: b[1] }), inp);
+    });
     function need() {
       if (!FGL.store.data.name.trim()) { msg.className = "quiz-result error"; msg.textContent = "Type your name first."; name.focus(); return false; }
       if (!FGL.store.data.period.trim()) { msg.className = "quiz-result error"; msg.textContent = "Type your class period first."; period.focus(); return false; }
@@ -154,6 +159,10 @@
           h("div", { class: "field" }, h("label", { for: "r-name", text: "Your name" }), name),
           h("div", { class: "field" }, h("label", { for: "r-period", text: "Class period" }), period),
           h("p", { class: "big-score", text: s.doneCount + " of " + s.count + " activities done \u00b7 " + s.score + " of " + s.max + " points" })),
+        h("section", { class: "branch-names", "aria-labelledby": "branch-h" },
+          h("h2", { id: "branch-h", text: "Your branches" }),
+          h("p", { text: "Each day you make a branch for that day's work in your real repository. Type the names you used. Your teacher can look for them on GitHub." }),
+          h("div", { class: "results-top" }, brFields)),
         h("section", { class: "turnin", "aria-labelledby": "turnin-h" },
           h("h2", { id: "turnin-h", text: "Turn it in on Google Classroom" }),
           h("ol", {},
@@ -188,7 +197,7 @@
       field("v-name", "Student name", "Exactly as it appears in the file", ""),
       field("v-period", "Class period", "", ""),
       field("v-done", "Activities finished", "The number before \"of\" in the file, for example 25", "25"),
-      field("v-score", "Points", "The number before \"of\" after Points, for example 139", "139"),
+      field("v-score", "Points", "The number before \"of\" after Points, for example 103", "103"),
       field("v-date", "Created date", "Year-month-day, for example 2026-12-01", "2026-12-01"),
       field("v-code", "Completion code", "From the bottom of the file, for example 7K2P-9QX1", ""),
       h("div", { class: "row-actions" }, h("button", { type: "button", class: "primary", text: "Check the code", onclick: function () {

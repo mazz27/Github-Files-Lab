@@ -130,6 +130,11 @@
       rows.push(["Day " + r.day, r.title, r.status, r.done ? r.score + " of " + r.max : "-", r.finished || "-"]);
     });
     body += table([1000, 3800, 1400, 1260, 1900], rows, true);
+    var br = d.branches || {};
+    if ((br.day1 || br.day2 || br.day3 || "").toString().trim() || [br.day1, br.day2, br.day3].some(function (x) { return (x || "").trim(); })) {
+      body += para("My branches", { bold: true, size: 28, before: 300, after: 100 });
+      body += table([3000, 6360], [["Day 1 branch", br.day1 || "-"], ["Day 2 branch", br.day2 || "-"], ["Day 3 branch", br.day3 || "-"]], false);
+    }
     var ag = d.agreement || {}, labels = [
       ["integrator", "Integrator for the main scene"], ["folders", "Folder ownership"], ["style", "Commit message style"],
       ["push", "When we push"], ["never", "What we never commit"], ["conflict", "If we get a conflict"]];

@@ -61,6 +61,8 @@
     this.log = [];
     this.ignore = opts.ignore || function () { return false; };
     this.me = opts.me || "You";
+    this.branch = "main";
+    this.states = {};
     this._subs = [];
   }
   var P = GitSim.prototype;
@@ -289,6 +291,77 @@
     this.note("conflict-resolved");
     this.emit();
     return { ok: true };
+  };
+
+  // ---- Branches. Each branch keeps its own local head and its own GitHub copy,
+  // so publish, fetch, pull, and push work on whichever branch is current.
+  P.branchNames = function () {
+    var n = [this.branch].concat(keys(this.states));
+    n.sort(function (a, b) { return a === "main" ? -1 : b === "main" ? 1 : a < b ? -1 : 1; });
+    return n;
+  };
+  P._stash = function () {
+    return { localHead: this.localHead, remoteHead: this.remoteHead, fetchedHead: this.fetchedHead, published: this.published };
+  };
+  P._load = function (st) {
+    this.localHead = st.localHead; this.remoteHead = st.remoteHead;
+    this.fetchedHead = st.fetchedHead; this.published = st.published;
+  };
+  P.cleanBranchName = function (raw) {
+    return String(raw || "").trim().replace(/\s+/g, "-").replace(/[~^:?*\[\\]/g, "").replace(/^-+|-+$/g, "");
+  };
+  P.newBranch = function (raw) {
+    var name = this.cleanBranchName(raw);
+    if (!name) return { ok: false, reason: "empty" };
+    if (name === this.branch || this.states[name]) return { ok: false, reason: "exists", name: name };
+    if (this.conflict) return { ok: false, reason: "conflict-open" };
+    this.states[this.branch] = this._stash();
+    this._load({ localHead: this.localHead, remoteHead: null, fetchedHead: null, published: false });
+    this.branch = name;
+    this.note("branch:new");
+    this.emit();
+    return { ok: true, name: name };
+  };
+  P.switchBranch = function (name) {
+    if (name === this.branch || !this.states[name]) return { ok: false, reason: "missing" };
+    if (this.conflict) return { ok: false, reason: "conflict-open" };
+    if (this.changes().length) return { ok: false, reason: "dirty" };
+    this.states[this.branch] = this._stash();
+    this._load(this.states[name]);
+    delete this.states[name];
+    this.branch = name;
+    this.files = copy(this.headFiles());
+    this.note("branch:switch");
+    this.emit();
+    return { ok: true };
+  };
+  P.mergeBranch = function (name) {
+    var st = this.states[name];
+    if (!st) return { ok: false, reason: "missing" };
+    if (this.changes().length) return { ok: false, reason: "dirty" };
+    var th = st.localHead, lh = this.localHead;
+    var lReach = this.reach(lh), tReach = this.reach(th);
+    if (lReach[th]) { this.note("branch:merge-uptodate"); this.emit(); return { ok: true, status: "up-to-date" }; }
+    var cur = this.headFiles(), incoming = this.commits[th].files;
+    if (tReach[lh]) {
+      this.localHead = th;
+      this._syncWorking(cur, incoming);
+      this.note("branch:merge");
+      this.emit();
+      return { ok: true, status: "fast-forward" };
+    }
+    var base = this._mergeBase(lReach, tReach), baseFiles = base ? this.commits[base].files : {}, merged = {}, bad = false;
+    union(keys(baseFiles), keys(cur), keys(incoming)).forEach(function (p) {
+      var r = merge3(baseFiles[p], cur[p], incoming[p]);
+      if (r.conflict) bad = true; else if (r.text !== undefined) merged[p] = r.text;
+    });
+    if (bad) return { ok: false, reason: "diverged" };
+    var c = this._make("Merge branch '" + name + "' into " + this.branch, this.me, merged, [lh, th]);
+    this.localHead = c.id;
+    this._syncWorking(cur, merged);
+    this.note("branch:merge");
+    this.emit();
+    return { ok: true, status: "merged" };
   };
 
   P.discard = function (p) {

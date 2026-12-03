@@ -208,6 +208,19 @@
       });
       cwd = ["Users", "student", "Downloads"]; sel = null; bin = []; flags = { deleted: false, copied: false }; msg = null;
     }
+    var undoStack = [];
+    function pushUndo() {
+      undoStack.push(JSON.stringify({ root: root, bin: bin, flags: flags, cwd: cwd }));
+      if (undoStack.length > 60) undoStack.shift();
+    }
+    function undoOne() {
+      if (!undoStack.length) return;
+      var o = JSON.parse(undoStack.pop());
+      root = o.root; bin = o.bin; flags = o.flags;
+      var p = o.cwd; while (p.length && !nodeAt(p)) p.pop();
+      cwd = p; sel = null;
+      say("info", "Undid your last step."); draw(); update();
+    }
     function nodeAt(p) { var n = root; for (var i = 0; i < p.length; i++) { n = n.kids[p[i]]; if (!n) return null; } return n; }
     function pstr(p) { return "C:\\" + p.join("\\"); }
     function allDirs(node, prefix, out) {
@@ -270,6 +283,7 @@
         if (target.kids[sel]) { say("error", "A file or folder named " + sel + " is already in " + pstr(dp) + "."); draw(); return; }
         if (src.dir && dp.join("\\").indexOf(cwd.concat([sel]).join("\\")) === 0) { say("error", "A folder cannot go inside itself."); draw(); return; }
         if (!copy && dp.join("\\") === cwd.join("\\")) { say("info", sel + " is already in this folder."); draw(); return; }
+        pushUndo();
         target.kids[sel] = copy ? clone(src) : src;
         if (!copy) delete node.kids[sel];
         if (copy && sel === "README.txt" && dp.join("\\") === MG.join("\\")) flags.copied = true;
@@ -281,20 +295,21 @@
           var n = inputs.folder.trim();
           if (badName(n)) { say("error", "Type a folder name. These characters are not allowed: \\ / : * ? \" < > |"); draw(); return; }
           if (node.kids[n]) { say("error", "Something named " + n + " is already here."); draw(); return; }
-          node.kids[n] = dir(); inputs.folder = ""; say("ok", "Made the folder " + n + "."); draw(); update();
+          pushUndo(); node.kids[n] = dir(); inputs.folder = ""; say("ok", "Made the folder " + n + "."); draw(); update();
         }, text: "New folder" })),
         h("div", { class: "fs-op" }, h("label", { for: "fs-rename", class: "sr-only", text: "Rename" }), rn, h("button", { type: "button", onclick: function () {
           if (!needSel()) return;
           var n = inputs.rename.trim();
           if (badName(n)) { say("error", "Type a new name first."); draw(); return; }
           if (node.kids[n]) { say("error", "Something named " + n + " is already here."); draw(); return; }
-          node.kids[n] = node.kids[sel]; delete node.kids[sel]; sel = n; inputs.rename = ""; say("ok", "Renamed to " + n + "."); draw(); update();
+          pushUndo(); node.kids[n] = node.kids[sel]; delete node.kids[sel]; sel = n; inputs.rename = ""; say("ok", "Renamed to " + n + "."); draw(); update();
         }, text: "Rename" })),
         h("div", { class: "fs-op" }, h("label", { for: "fs-dest", class: "sr-only", text: "Destination" }), dest,
           h("button", { type: "button", onclick: function () { place(false); }, text: "Move here" }),
           h("button", { type: "button", onclick: function () { place(true); }, text: "Copy here" })),
         h("div", { class: "fs-op" }, h("button", { type: "button", onclick: function () {
           if (!needSel()) return;
+          pushUndo();
           bin.push({ name: sel, node: node.kids[sel], from: cwd.slice() });
           delete node.kids[sel];
           if (sel === "build.zip") flags.deleted = true;
@@ -307,7 +322,7 @@
           var p = nodeAt(b.from);
           if (!p) { say("error", "The folder this came from is gone."); draw(); return; }
           if (p.kids[b.name]) { say("error", "Something with that name is already there."); draw(); return; }
-          p.kids[b.name] = b.node; bin.splice(i, 1); say("ok", "Restored " + b.name + " to " + pstr(b.from) + "."); draw(); update();
+          pushUndo(); p.kids[b.name] = b.node; bin.splice(i, 1); say("ok", "Restored " + b.name + " to " + pstr(b.from) + "."); draw(); update();
         }, text: "Restore" })));
       });
       var count = tasks.filter(function (t) { return t.ok(); }).length;
@@ -323,7 +338,7 @@
         h("div", {},
           h("div", { class: "fx" }, h("div", { class: "fx-bar" }, up, addr), banner, list, ops),
           h("div", { class: "fx fs-binbox" }, h("div", { class: "sim-title" }, h("b", { text: "Recycle Bin" })), binList),
-          h("div", { class: "row-actions" }, h("button", { type: "button", class: "quiet", onclick: function () { init(); draw(); }, text: "Start over" })))));
+          h("div", { class: "row-actions" }, h("button", { type: "button", class: "undo-btn", id: "fs-undo", disabled: undoStack.length ? null : "disabled", onclick: undoOne, text: "\u21B6 Undo last step" }), h("button", { type: "button", class: "quiet", onclick: function () { if (window.confirm("Start over from the beginning? Use Undo last step if you only made one mistake.")) { init(); undoStack = []; draw(); } }, text: "Start over" })))));
     }
     function update() {
       var count = tasks.filter(function (t) { return t.ok(); }).length;
@@ -612,26 +627,27 @@
       repoName: "notes-practice",
       rootLabel: "C:\\GameDesign\\notes-practice",
       strictMessages: true,
-      winText: "All missions complete. You committed files separately, threw away a change, published, and pushed.",
+      branches: true,
+      winText: "All missions complete. You made a branch for today's work, committed files separately, threw away a change, published, and pushed.",
       explorer: { canCreate: true, canEdit: true, canDelete: true, newHint: "todo.txt" },
       build: function (sim) {
         sim.seedLocal({ "README.md": "# notes-practice" }, "Initial commit", "You");
       },
       missions: [
+        { title: "Make your Day 1 branch", text: "Click Current branch at the top, type day1-yourname (use your own name), and click Create branch. Everything you do today goes on this branch, so main stays clean.", hint: "A branch is your own line of work. The name must start with day1.",
+          check: function (s) { return /^day1/i.test(s.branch); } },
         { title: "Make two files", text: "In File Explorer, make todo.txt and ideas.txt. Write at least two lines in each.", hint: "Type a name in the box under File Explorer, press New file, then type in Notepad. Do this twice.",
           check: function (s) { return (s.files["todo.txt"] || "").trim() !== "" && (s.files["ideas.txt"] || "").trim() !== ""; } },
         { title: "Commit just one", text: "In Changes, untick ideas.txt. Commit only todo.txt with a clear summary such as \"Add todo list\".", hint: "A tick means the file goes into the commit. If you committed both files together, press Restart practice and try again.",
           check: function (s) { return s.history().some(function (c) { return c.parents.length && "todo.txt" in c.files && !("ideas.txt" in c.files); }); } },
         { title: "Commit the other", text: "Now commit ideas.txt by itself, with its own clear summary.", hint: "It is the only change left in the list.",
           check: function (s) { return "ideas.txt" in s.headFiles() && s.count("commit") >= 2; } },
-        { title: "Change and commit again", text: "Edit todo.txt (change a line or add one). Read the red and green lines, then commit it.", hint: "Red is what was removed. Green is what was added.",
-          check: function (s) { return s.history().some(function (c) { return c.parents.length && s.commitChanges(c.id).some(function (x) { return x.path === "todo.txt" && x.status === "modified"; }); }); } },
         { title: "Throw away a change", text: "Edit ideas.txt and type some junk. Then, in Changes, select the file and click Discard changes. The junk disappears.", hint: "Discard changes puts the file back to your last commit. It cannot be undone, so use it only on purpose.",
           check: function (s) { return s.did("discard") && s.files["ideas.txt"] === s.headFiles()["ideas.txt"]; } },
-        { title: "Publish", text: "Click Publish repository to put the repository on GitHub. Then look at the github.com panel.", hint: "It is the button in the top bar.",
+        { title: "Publish", text: "Click Publish repository. This is the first time this repository goes to GitHub, and it sends your branch. Then look at the github.com panel.", hint: "It is the button in the top bar.",
           check: function (s) { return s.published; } },
-        { title: "Commit and push", text: "Edit todo.txt again and commit it. In History, notice the \"not pushed\" label. Then click Push origin.", hint: "A commit stays on your computer until you push it.",
-          check: function (s) { return s.did("push") && s.ahead() === 0 && s.count("commit") >= 4; } }
+        { title: "Commit and push", text: "Edit todo.txt and commit it. In History, notice the \"not pushed\" label. Then click Push origin.", hint: "A commit stays on your computer until you push it.",
+          check: function (s) { return s.did("push") && s.ahead() === 0 && s.count("commit") >= 3; } }
       ]
     };
   }
@@ -682,7 +698,8 @@
       rootLabel: "C:\\GameDesign\\MyGame",
       strictMessages: true,
       emptyChanges: "No local changes. In Unity, make a change and save the scene with Ctrl+S.",
-      winText: "All missions complete. You can commit Unity work, ignore builds, rename scripts, push, and recover from a mistake.",
+      branches: true,
+      winText: "All missions complete. You can commit Unity work, work on your own branch, ignore builds, rename scripts, push, and recover from a mistake.",
       ignore: function (p) { return UNITY_IGNORED.test(p); },
       explorer: { canCreate: false, canEdit: false },
       actionsTitle: "Unity (pretend)",
@@ -731,6 +748,8 @@
             s.emit();
           } }
       ],
+      getState: function () { return unity; },
+      setState: function (o) { unity = o; },
       build: function (sim) {
         unity = { objects: ["Main Camera", "Directional Light"], savedObjects: ["Main Camera", "Directional Light"], deletedOnce: false };
         sim.files = {
@@ -748,24 +767,22 @@
         { title: "First commit", text: "Notice that Library, Temp, and Logs are not in Changes. Commit everything that is listed with the summary \"Create Unity project\".", hint: "Type the summary and click Commit to main.",
           check: function (s) { return s.history().length >= 1; } },
         { title: "Publish", text: "Click Publish repository.", hint: "It is the button in the top bar.", check: function (s) { return s.published; } },
+        { title: "Make your Day 2 branch", text: "Click Current branch, type day2-yourname, and click Create branch. Your Unity work for today goes on this branch.", hint: "The name must start with day2. Check that the top bar now shows your branch.",
+          check: function (s) { return /^day2/i.test(s.branch); } },
         { title: "Cube: save, then commit", text: "In the Unity panel, add a Cube. Look at Changes: nothing yet. Now press Save scene, and commit the scene with a clear summary.", hint: "GitHub Desktop only sees files on disk. Unity writes the scene file when you save.",
           check: function (s) { return s.history().some(function (c) { return c.parents.length && (c.files[SCENE] || "").indexOf("Cube") !== -1; }); } },
         { title: "Script and its meta file", text: "Create a script named Spin. Changes shows two files. Commit both.", hint: "Every Unity asset has a .meta file beside it. Keep them together.",
           check: function (s) { var f = s.headFiles(); return SPIN in f && (SPIN + ".meta") in f; } },
-        { title: "Push", text: "Click Push origin to send your commits to GitHub.", hint: "The button shows how many commits are waiting.",
-          check: function (s) { return s.did("push") && s.ahead() === 0 && SPIN in s.remoteFiles(); } },
+        { title: "Publish your branch", text: "Your branch is only on your computer. Click Publish branch to put it on GitHub.", hint: "A new branch has to be published once. After that, you push to it.",
+          check: function (s) { return s.published && s.branch !== "main" && SPIN in s.remoteFiles(); } },
         { title: "Recover from a mistake", text: "Click \"Oops: delete the Cube and save\". Then in Changes, select the scene and click Discard changes. The Cube comes back.", hint: "Discard changes puts the file back to your last commit. It cannot be undone, so use it carefully.",
           check: function (s) { return unity.deletedOnce && s.did("discard") && (s.files[SCENE] || "").indexOf("Cube") !== -1; } },
         { title: "Build the game", text: "Click Build the game. Look at Changes: nothing from Builds or Library shows up, because they are ignored.", hint: "The Unity Git ignore keeps build output and caches out of Changes.",
           check: function (s) { return "Builds/Game.exe" in s.files && !s.changes().some(function (c) { return /^(Builds|Library)\//.test(c.path); }); } },
-        { title: "A second scene", text: "Make the Level2 scene. Commit both Level2.unity and Level2.unity.meta.", hint: "A scene and its .meta file travel together.",
-          check: function (s) { var f = s.headFiles(); return "Assets/Scenes/Level2.unity" in f && "Assets/Scenes/Level2.unity.meta" in f; } },
-        { title: "Change the script", text: "Click \"Edit the script: change the speed\". Commit it with a summary that says what changed.", hint: "Something like \"Change Spin speed to 90\" tells your team what happened.",
-          check: function (s) { return s.history().some(function (c) { return c.parents.length && s.commitChanges(c.id).some(function (x) { return /^Assets\/Scripts\/[^/]+\.cs$/.test(x.path) && x.status === "modified"; }); }); } },
         { title: "Rename a script", text: "Click \"Rename the script Spin to Rotate\". Changes shows the old files deleted and the new ones added. Commit all four.", hint: "Four files changed: Spin.cs and its .meta are deleted, Rotate.cs and its .meta are added.",
           check: function (s) { var f = s.headFiles(); return ROT in f && (ROT + ".meta") in f && !(SPIN in f) && !((SPIN + ".meta") in f); } },
-        { title: "Push it all", text: "Click Push origin so GitHub has everything.", hint: "The top button shows how many commits are waiting.",
-          check: function (s) { return s.ahead() === 0 && s.did("push") && ROT in s.remoteFiles(); } }
+        { title: "Push it all", text: "Click Push origin so your branch on GitHub has everything.", hint: "The top button shows how many commits are waiting.",
+          check: function (s) { return s.branch !== "main" && s.ahead() === 0 && s.did("push") && ROT in s.remoteFiles(); } }
       ]
     };
   }
@@ -776,7 +793,8 @@
       repoName: "team-game",
       rootLabel: "C:\\GameDesign\\team-game",
       strictMessages: true,
-      winText: "All missions complete. You pulled, merged, fixed a conflict, handled a blocked pull, and pushed.",
+      branches: true,
+      winText: "All missions complete. You worked on your own branch, merged it into main, pulled, fixed a conflict, and pushed.",
       explorer: { canCreate: true, canEdit: function (p) { return /\.(txt|cs|md)$/.test(p); }, canDelete: false, newHint: "Assets/Scripts/PlayerMove.cs" },
       actionsTitle: "Your teammates (pretend)",
       actions: [
@@ -791,15 +809,6 @@
             s.note("act:alex");
             s.remoteCommit("Alex", "Update game idea", { "team-notes.txt": cur.join("\n") });
             api.banner("info", "Alex pushed a change to line 1 of team-notes.txt.");
-          } },
-        { label: "Alex changes line 3 of team-notes.txt", note: "A different line, on GitHub.",
-          enabled: function (s) { return s.published && !s.did("act:alex2"); },
-          run: function (s, api) {
-            var cur = s.remoteFiles()["team-notes.txt"].split("\n");
-            cur[2] = "Next meeting: Monday";
-            s.note("act:alex2");
-            s.remoteCommit("Alex", "Move meeting to Monday", { "team-notes.txt": cur.join("\n") });
-            api.banner("info", "Alex pushed a change to line 3 of team-notes.txt.");
           } }
       ],
       build: function (sim) {
@@ -812,8 +821,10 @@
         }, "Start team project", "Teacher");
       },
       missions: [
-        { title: "Add your own file and commit it", text: "Type Assets/Scripts/PlayerMove.cs in the box and click New file. Write a line of code. Then commit it with a clear summary. This is your folder, so nobody else touches it.", hint: "Name the file with the folder path, then commit.",
-          check: function (s) { return "Assets/Scripts/PlayerMove.cs" in s.headFiles(); } },
+        { title: "Make your Day 3 branch and add your file", text: "Click Current branch, type day3-yourname, and click Create branch. Then type Assets/Scripts/PlayerMove.cs in the box and click New file. Write a line of code and commit it with a clear summary. This is your folder, so nobody else touches it.", hint: "The branch name must start with day3. Name the file with the folder path, then commit.",
+          check: function (s) { return /^day3/i.test(s.branch) && "Assets/Scripts/PlayerMove.cs" in s.headFiles(); } },
+        { title: "Bring your branch into main", text: "Click Current branch and switch to main. Open the branch menu again and click the Merge button for your day3 branch. Your PlayerMove.cs file now appears on main.", hint: "You merge into the branch you are standing on, so switch to main first.",
+          check: function (s) { return s.branch === "main" && s.did("branch:merge") && "Assets/Scripts/PlayerMove.cs" in s.headFiles(); } },
         { title: "A teammate pushes first", text: "Click \"Sam pushes a new sprite\". Then click Push origin and read what happens.", hint: "Your push is rejected because Sam's work is not on your computer. If you fetch and pull first, that is also fine.",
           check: function (s) { return s.did("push-rejected") || s.did("pull:merge"); } },
         { title: "Pull, then push", text: "Click Fetch origin, then Pull origin. GitHub Desktop combines your work with Sam's. Then click Push origin.", hint: "After Fetch origin, the top button changes to Pull origin. Pull, then push.",
@@ -825,13 +836,7 @@
         { title: "Fix the conflict", text: "In the conflict box, keep the text you want (for example both ideas on one line) and delete the three marker lines. Then click Commit merge.", hint: "Markers are <<<<<<< HEAD, =======, and >>>>>>> origin/main. All three lines must go.",
           check: function (s) { return s.did("conflict-resolved"); } },
         { title: "Push the merge", text: "Click Push origin so the whole team gets the fixed file.", hint: "The button shows the commit waiting to go.",
-          check: function (s) { return s.did("conflict-resolved") && s.ahead() === 0 && s.remoteHead === s.localHead; } },
-        { title: "A blocked pull", text: "Open team-notes.txt and change line 2 (Roles), but do not commit yet. Click \"Alex changes line 3 of team-notes.txt\", then Fetch origin and Pull origin. Read the message.", hint: "GitHub Desktop will not pull over a file you have changed but not committed.",
-          check: function (s) { return s.did("pull-blocked"); } },
-        { title: "Different lines merge", text: "Commit your line 2 change with a clear summary. Then pull again. You changed different lines, so GitHub Desktop merges them with no conflict.", hint: "Fetch origin first if the button does not say Pull origin.",
-          check: function (s) { return s.count("pull:merge") >= 2; } },
-        { title: "Push again", text: "Click Push origin to finish.", hint: "The top button shows the commit waiting to go.",
-          check: function (s) { return s.count("pull:merge") >= 2 && s.ahead() === 0 && s.remoteHead === s.localHead; } }
+          check: function (s) { return s.did("conflict-resolved") && s.ahead() === 0 && s.remoteHead === s.localHead; } }
       ]
     };
   }
@@ -922,16 +927,18 @@
     { q: "\"I clicked Commit, but my teammate cannot see my work on GitHub.\"", options: ["Commit again", "You committed but did not push. Click Push origin", "Ask your teammate to restart", "Click Fetch origin"], answer: 1, explain: "A commit stays on your computer until you push. Prevention: push at the end of every class." },
     { q: "\"GitHub Desktop shows 40,000 changed files.\"", options: ["Commit them all", "The Unity .gitignore was missing or added too late. Re-create the repository with Unity as the Git ignore", "Push anyway", "Delete Library in File Explorer later"], answer: 1, explain: "Library should never be committed. Prevention: choose the .gitignore before the first commit." },
     { q: "\"My push was rejected.\"", options: ["Force the push", "A teammate pushed first. Fetch or pull, fix any conflict, then push", "Delete your commit", "Wait a day"], answer: 1, explain: "Prevention: pull again right before pushing." },
-    { q: "\"I deleted a folder by accident and have not committed.\"", options: ["Revert changes in commit", "Right-click the deleted files in Changes and choose Discard changes", "Push", "Clone the repository"], answer: 1, explain: "Discard changes restores the last committed version of the files. Prevention: commit small and often." },
     { q: "\"I pushed a commit yesterday that broke the project.\"", options: ["Discard changes", "In History, Revert changes in commit, then push", "Delete the repository", "Hide the commit"], answer: 1, explain: "Reverting adds a new commit that undoes the old one. Prevention: test before you push." },
-    { q: "\"Unity wants to upgrade the project when I open my teammate's work.\"", options: ["Click Upgrade for the whole team", "The Unity versions do not match. Install the team's agreed version and do not upgrade without agreement", "Delete ProjectSettings", "Ignore the message and save"], answer: 1, explain: "Prevention: write the Unity version in the team rules." },
     { q: "\"My project is in OneDrive and Unity keeps freezing and GitHub Desktop shows errors.\"", options: ["Turn on more syncing", "A synced folder is fighting with GitHub Desktop and Unity. Move the project to a folder that is not synced and point GitHub Desktop at its new location", "Restart the computer every hour", "Make the project smaller"], answer: 1, explain: "Prevention: use the agreed project folder, which is not synced." },
     { q: "\"My teammate and I both changed the main scene and now there is a conflict.\"", options: ["Merge it by hand line by line, quickly", "Stop. Agree on one person's version, and have the other redo their changes in their own scene", "Discard your teammate's work", "Commit with the markers still in the file"], answer: 1, explain: "Prevention: scene ownership, with one integrator." }
   ];
 
+  var RESCUE7 = [RESCUE[0], RESCUE[1], RESCUE[2], RESCUE[3], RESCUE[4], RESCUE[6],
+    { q: "\"I tried to switch branches and GitHub Desktop says I have uncommitted changes.\"", options: ["Delete the repository", "Commit the changes to the branch you are on, or Discard changes if you do not need them, then switch", "Switch anyway and hope", "Click Push origin"], answer: 1, explain: "Your files belong to the branch you are on. Commit them there first so nothing is lost. Prevention: commit before you switch branches." }
+  ];
+
   // ---------------------------------------------------------------- registry
-  Q.day1all = Q.day1.concat([Q.day2[0], Q.day2[1], Q.day2[2]]).filter(function (q) { return q.q.indexOf("project is in the cloud") === -1; });
-  Q.day2all = [Q.day2[3]].concat(Q.day3);
+  Q.day1all = [Q.day1[0], Q.day1[1], Q.day2[1], Q.day2[2]];
+  Q.day2all = [Q.day2[3], Q.day3[0], Q.day3[1], Q.day3[2]];
   Q.scen = [
     { q: "You sit down at a different lab computer tomorrow. Which of your files will be there?", options: ["Everything in C:\\GameDesign on yesterday's computer", "Only the files you pushed to GitHub or kept in a cloud drive", "Everything in the Downloads folder", "Nothing, ever"], answer: 1, explain: "A local drive stays with that computer. Cloud drives and GitHub are the places that follow you." },
     { q: "Windows says it cannot find C:\\GameDesign\\MyGame\\Asset\\Scripts\\Move.cs, but the folder is really named Assets. What is wrong?", options: ["Windows is broken", "The path has a typo, and every folder name must match exactly", "The file is in the cloud", "Backslashes should be forward slashes"], answer: 1, explain: "A path has to match every folder name letter for letter. One missing s and the address does not exist." },
@@ -1008,20 +1015,17 @@
   ];
 
   var WEEK_STEPS = [
-    { text: "Monday. You clone the team repository and open it in Unity. Unity asks whether to upgrade the project to a newer Unity version. What do you do?", options: ["Click Upgrade for everyone", "Do not upgrade. Install the version the team agreed on", "Delete the project and make a new one", "Ignore the message and save"], answer: 1, explain: "A version mismatch can change files for the whole team. Install the agreed version." },
+    { text: "Monday. You clone the team repository. Before you change anything, what do you do first in GitHub Desktop?", options: ["Start editing on main", "Make your own branch for today's work, named day3-yourname", "Push", "Delete the repository"], answer: 1, explain: "Your own branch keeps your work separate until it is ready. You merge it into main when it works. Prevention: make a new branch at the start of every day." },
     { text: "You sit down to start work. Before you change anything, what do you do in GitHub Desktop?", options: ["Commit", "Fetch origin and, if it offers, Pull origin to get the latest team work", "Push", "Discard changes"], answer: 1, explain: "Step 1 of the team cycle is to pull, so you start from what your teammates already did." },
-    { text: "You add an enemy script. Changes lists Enemy.cs and Enemy.cs.meta. What do you commit?", options: ["Only Enemy.cs", "Both files, with a clear summary", "Neither until Friday", "Everything in the repository"], answer: 1, explain: "A script and its .meta file always travel together, with a summary that says what you added." },
     { text: "While testing you accidentally changed Main.unity, which the integrator owns. It appears in Changes. What do you do?", options: ["Commit it too", "Select Main.unity and Discard changes", "Push and tell nobody", "Ask a teammate to fix it later"], answer: 1, explain: "Scene ownership means only the integrator edits the main scene. Discard your accidental change before you commit." },
     { text: "You click Push origin and it says the push was rejected.", options: ["Force the push", "Fetch origin, Pull origin, fix any conflict, then push", "Delete your commit", "Wait until Monday"], answer: 1, explain: "A teammate pushed first. Combine their work with yours, then push." },
     { text: "After pulling, GitHub Desktop reports a conflict in TEAM-RULES.md because you and Sam changed the same line.", options: ["Discard Sam's version", "Open the file, keep the text the team wants, delete the three marker lines, save, and commit the merge", "Delete the file", "Push with the markers still in it"], answer: 1, explain: "A person has to decide. Remove <<<<<<<, =======, and >>>>>>>, then commit the merge." },
     { text: "Friday. You have five minutes left and your work is half done. The lab computers reset when you log out.", options: ["Leave it uncommitted", "Make sure the project still opens, commit with a clear summary, and push before you leave", "Delete it", "Push without committing"], answer: 1, explain: "Push at the end of every class. Work you did not push may be gone after the reset." },
-    { text: "The next Monday a teammate says, \"My scene is gone since I pulled!\" Where do you look first?", options: ["Blame the teammate", "History in GitHub Desktop or on github.com, to see which commit changed it, and revert it if it was a mistake", "Recreate the scene from memory", "Delete the repository"], answer: 1, explain: "History shows who changed what and when. If a commit was a mistake, revert it." }
   ];
 
   var ORDER = [
-    { title: "The team cycle", steps: ["Pull to get your team's work", "Work in Unity, then save", "Commit with a clear summary", "Pull again to catch new changes", "Push to share your work"], shuffle: [3, 0, 4, 2, 1] },
-    { title: "Fix a merge conflict", steps: ["Pull and see the conflict message", "Open the conflicted file", "Keep the text you want and delete the three marker lines", "Save the file", "Commit the merge", "Push to share the fixed file"], shuffle: [4, 1, 5, 0, 3, 2] },
-    { title: "Put a Unity project on GitHub", steps: ["Make the Unity project in a folder that is not synced", "Add it to GitHub Desktop and choose the Unity Git ignore", "Commit with a clear summary", "Publish the repository", "Open github.com and check that Library is not there"], shuffle: [2, 4, 0, 3, 1] }
+    { title: "The team cycle", steps: ["Make your branch for the day's work", "Pull to get your team's work", "Work in Unity, then save", "Commit with a clear summary", "Merge your branch into main and pull again", "Push to share your work"], shuffle: [4, 1, 5, 0, 3, 2] },
+    { title: "Fix a merge conflict", steps: ["Pull and see the conflict message", "Open the conflicted file", "Keep the text you want and delete the three marker lines", "Save the file", "Commit the merge", "Push to share the fixed file"], shuffle: [4, 1, 5, 0, 3, 2] }
   ];
 
   var ACTIVITIES = [
@@ -1038,60 +1042,51 @@
         { text: "A screenshot saved in Pictures", answer: 0, explain: "Local, unless your school syncs Pictures." }
       ], ["Local only", "Cloud only", "Both (synced)", "GitHub"], { id: "places", itemHead: "Card", pickHead: "Where does it live?" });
     } },
-    { id: "d1-scenarios", day: 1, title: "What would happen?", max: 6, intro: "Six real situations about paths, extensions, and cloud drives.", mount: function (b, a) { quizBody(b, a, Q.scen, { id: "d1s" }); } },
-    { id: "d1-sim", day: 1, title: "GitHub Desktop practice: your first repository", max: 7, intro: "Seven missions in a practice copy of GitHub Desktop.", mount: simBody(simFirstRepoConfig) },
-    { id: "d1-messages", day: 1, title: "Which commit messages help?", max: 10, intro: "Rate ten summaries a team might write.", mount: function (body, api) {
+    { id: "d1-sim", day: 1, title: "GitHub Desktop practice: your first branch and repository", max: 7, intro: "Seven missions in a practice copy of GitHub Desktop, starting with your Day 1 branch.", mount: simBody(simFirstRepoConfig) },
+    { id: "d1-messages", day: 1, title: "Which commit messages help?", max: 6, intro: "Rate six summaries a team might write.", mount: function (body, api) {
       sortBody(body, api, [
         { text: "Add enemy spawn script", answer: 0, explain: "Starts with a verb and says what changed." },
         { text: "stuff", answer: 1, explain: "Tells nobody anything." },
         { text: "Fix jump bug when landing", answer: 0, explain: "Specific: what was fixed and where." },
         { text: "final version 2 REAL", answer: 1, explain: "Says nothing about what changed." },
         { text: "Update", answer: 1, explain: "Everything is an update. Say what." },
-        { text: "Add level 2 scene and its .meta file", answer: 0, explain: "Clear, and it names both files." },
-        { text: "asdf", answer: 1, explain: "Random keys are not a summary." },
         { text: "Change player speed to 8", answer: 0, explain: "A teammate reading History knows exactly what happened." },
-        { text: "Changed things", answer: 1, explain: "Too vague to help later." },
-        { text: "Remove broken door sprite", answer: 0, explain: "Clear action, clear object." }
       ], ["Helps the team", "Needs work"], { id: "msgs", itemHead: "Commit summary", pickHead: "Your rating" });
     } },
     { id: "d1-explain", day: 1, title: "Explain it in your own words", max: 2, intro: "Two short written answers. Your teacher reads them.", mount: explainFactory("d1-explain", ["In your own words, explain the difference between saving a file, committing it, and pushing it. Use an example from a game project.", "A classmate says, \"I keep my project in Google Drive, so I do not need GitHub.\" Explain what a cloud drive does and does not do for a team."]) },
-    { id: "d1-quiz", day: 1, title: "Exit ticket", max: 5, intro: "Paths, downloads, and commits.", mount: function (b, a) { quizBody(b, a, Q.day1all, { id: "d1q" }); } },
+    { id: "d1-quiz", day: 1, title: "Exit ticket", max: 4, intro: "Paths, downloads, and commits.", mount: function (b, a) { quizBody(b, a, Q.day1all, { id: "d1q" }); } },
 
     { id: "d2-sim", day: 2, title: "GitHub Desktop practice: pull, undo, and merge", max: 6, intro: "Six missions in a practice copy of GitHub Desktop.", mount: simBody(simPullUndoConfig) },
     { id: "d2-detective", day: 2, title: "Commit Detective: the story project", max: 4, intro: "Read a history and answer questions.", mount: detectiveFactory(DETECT1) },
-    { id: "d2-detective2", day: 2, title: "Commit Detective: the Unity team", max: 5, intro: "A harder history with two authors and a hidden typo.", mount: detectiveFactory(DETECT2) },
-    { id: "d2-anatomy", day: 2, title: "Commit it or ignore it?", max: 8, intro: "Sort the parts of a Unity project.", mount: function (body, api) {
+    { id: "d2-anatomy", day: 2, title: "Commit it or ignore it?", max: 6, intro: "Sort the parts of a Unity project.", mount: function (body, api) {
       sortBody(body, api, [
         { text: "Assets", answer: 0, explain: "Your scenes, scripts, and art." },
-        { text: "Packages", answer: 0, explain: "The list of packages the project uses." },
         { text: "ProjectSettings", answer: 0, explain: "The project's settings." },
         { text: "Assets/Scripts/Spin.cs.meta", answer: 0, explain: "A .meta file always travels with its asset. If it is lost, links between assets break." },
         { text: "Library", answer: 1, explain: "Unity's cache. It can be huge and Unity rebuilds it." },
         { text: "Temp", answer: 1, explain: "Temporary files that Unity makes and deletes." },
-        { text: "Logs", answer: 1, explain: "Log files from the Editor." },
         { text: "Builds", answer: 1, explain: "Game builds are output. They are large and can be rebuilt." }
       ], ["Commit it", "Ignore it"], { id: "anat", itemHead: "Folder or file", pickHead: "Commit or ignore?" });
     } },
-    { id: "d2-audit", day: 2, title: "Audit the Changes tab", max: 3, intro: "Three real-looking Changes lists. Untick what should not be committed.", mount: function (b, a) { auditBody(b, a, AUDIT); } },
     { id: "d2-setup", day: 2, title: "Create the Unity repository", max: 1, intro: "Pick the right Git ignore.", mount: setupBody },
-    { id: "d2-unity", day: 2, title: "GitHub Desktop practice: Unity", max: 11, intro: "Eleven missions with a pretend Unity project.", mount: simBody(simUnityConfig) },
+    { id: "d2-unity", day: 2, title: "GitHub Desktop practice: Unity on your own branch", max: 10, intro: "Ten missions with a pretend Unity project, including your Day 2 branch.", mount: simBody(simUnityConfig) },
     { id: "d2-explain", day: 2, title: "Explain it in your own words", max: 2, intro: "Two short written answers. Your teacher reads them.", mount: explainFactory("d2-explain", ["Explain what the Library folder in a Unity project is, why it is not committed, and what could go wrong if it were.", "Explain the difference between Discard changes and Revert changes in commit. Give one situation for each."]) },
-    { id: "d2-quiz", day: 2, title: "Exit ticket", max: 5, intro: "Pull, push, and Unity.", mount: function (b, a) { quizBody(b, a, Q.day2all, { id: "d2q" }); } },
+    { id: "d2-quiz", day: 2, title: "Exit ticket", max: 4, intro: "Pull, push, and Unity.", mount: function (b, a) { quizBody(b, a, Q.day2all, { id: "d2q" }); } },
 
-    { id: "d3-sim", day: 3, title: "Team practice: pull, push, conflicts, and blocked pulls", max: 10, intro: "Ten missions with pretend teammates.", mount: simBody(simTeamConfig) },
+    { id: "d3-sim", day: 3, title: "Team practice: branches, pull, push, and conflicts", max: 8, intro: "Eight missions with pretend teammates, starting with your Day 3 branch.", mount: simBody(simTeamConfig) },
     { id: "d3-owner", day: 3, title: "Who owns what?", max: 6, intro: "Folder and scene ownership.", mount: ownershipBody },
-    { id: "d3-order", day: 3, title: "Put the steps in order", max: 3, intro: "Three routines your team will repeat. Number the steps.", mount: function (b, a) { orderBody(b, a, ORDER); } },
+    { id: "d3-order", day: 3, title: "Put the steps in order", max: 2, intro: "Two routines your team will repeat. Number the steps.", mount: function (b, a) { orderBody(b, a, ORDER); } },
     { id: "d3-agree", day: 3, title: "Team repo agreement", max: 1, intro: "Write your team's rules.", mount: agreementBody },
-    { id: "d3-week", day: 3, title: "A week with your team", max: 8, intro: "Eight decisions, one at a time. Each one has a best answer.", mount: function (b, a) { scenarioBody(b, a, "You are on a four-person Unity team. Make the call at each moment.", WEEK_STEPS); } },
-    { id: "d3-rescue", day: 3, title: "Repo Rescue", max: 14, intro: "Fourteen problems. Pick the best fix for each. Your teacher may ask for just a few.", mount: function (b, a) { quizBody(b, a, RESCUE, { id: "resc" }); } },
+    { id: "d3-week", day: 3, title: "A week with your team", max: 6, intro: "Six decisions, one at a time. Each one has a best answer.", mount: function (b, a) { scenarioBody(b, a, "You are on a four-person Unity team. Make the call at each moment.", WEEK_STEPS); } },
+    { id: "d3-rescue", day: 3, title: "Repo Rescue", max: 7, intro: "Seven problems. Pick the best fix for each.", mount: function (b, a) { quizBody(b, a, RESCUE7, { id: "resc" }); } },
     { id: "d3-explain", day: 3, title: "Explain it in your own words", max: 2, intro: "Two short written answers. Your teacher reads them.", mount: explainFactory("d3-explain", ["A teammate says, \"Pulling is scary, so I will just push.\" Explain why a team pulls again before pushing, and what GitHub Desktop does when you skip it.", "Describe how your team will avoid two people editing the same Unity scene. Who decides, and what do you do if it happens anyway?"]) },
-    { id: "d3-quiz", day: 3, title: "Exit ticket", max: 4, intro: "Working in a group.", mount: function (b, a) { quizBody(b, a, Q.day4, { id: "d3q" }); } }
+    { id: "d3-quiz", day: 3, title: "Exit ticket", max: 3, intro: "Working in a group.", mount: function (b, a) { quizBody(b, a, Q.day4.slice(0, 3), { id: "d3q" }); } }
   ];
 
   FGL.activities = ACTIVITIES;
   FGL.days = [
-    { n: 1, slug: "day1", title: "Files, folders, and your first repository", blurb: "File Explorer, paths, local and cloud files, then create, commit, and publish in GitHub Desktop. Plan about 45 minutes.", accent: "d1" },
-    { n: 2, slug: "day2", title: "Pull, undo, and Unity on your own", blurb: "Get changes from GitHub, undo a commit, then put a Unity project into GitHub Desktop. Plan about 55 minutes.", accent: "d2" },
-    { n: 3, slug: "day3", title: "Working in a group", blurb: "The team cycle, conflicts, blocked pulls, folder and scene ownership, and Repo Rescue. Plan about 55 minutes.", accent: "d3" }
+    { n: 1, slug: "day1", title: "Files, folders, and your first repository", blurb: "File Explorer, paths, local and cloud files, then make a branch, commit, and publish in GitHub Desktop. Plan about 35 minutes.", accent: "d1" },
+    { n: 2, slug: "day2", title: "Pull, undo, and Unity on your own", blurb: "Get changes from GitHub, undo a commit, then put a Unity project into GitHub Desktop on your own branch. Plan about 40 minutes.", accent: "d2" },
+    { n: 3, slug: "day3", title: "Working in a group", blurb: "Your own branch, merging into main, the team cycle, conflicts, folder and scene ownership, and Repo Rescue. Plan about 40 minutes.", accent: "d3" }
   ];
 })(typeof window !== "undefined" ? window : globalThis);

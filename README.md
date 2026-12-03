@@ -21,13 +21,13 @@ GitHub Pages, so it works on school networks that block other sites.
 
 ## What is on the site
 
-25 activities worth 139 points. Plan about 2.5 hours in all, spread over the three days.
+22 activities worth 103 points. Plan about 1 hour 55 minutes in all, spread over the three days. Each day's work happens on its own branch: `day1-yourname`, `day2-yourname`, and `day3-yourname`.
 
 | Day | About | What students do |
 | --- | --- | --- |
-| Day 1: Files, folders, and your first repository | 45 min | File Explorer practice (address bar, paths, extensions), a working File Explorer where they organize a messy Downloads folder (new folder, move, copy, rename, delete, restore), the Three Places sort, six situations about paths and cloud drives, seven missions in a practice GitHub Desktop (commit files separately, discard a change, publish, push), a rating of ten commit messages, two written explanations, and an exit ticket |
-| Day 2: Pull, undo, and Unity on your own | 55 min | Six missions on fetch, pull, a refused revert, a revert, an automatic merge, and push; two Commit Detective histories; a commit-or-ignore sort; an audit of three Changes lists; choosing the Unity Git ignore; eleven Unity missions (commit, build, second scene, edit, rename, push, recover); two written explanations; and an exit ticket |
-| Day 3: Working in a group | 55 min | Ten team missions (rejected push, pull and merge, a conflict, a blocked pull, different-lines merge), folder ownership, ordering three team routines, a team repo agreement, eight decisions in "A week with your team", fourteen Repo Rescue problems, two written explanations, and an exit ticket |
+| Day 1: Files, folders, and your first branch | 35 min | File Explorer practice (address bar, paths, extensions), a working File Explorer where they organize a messy Downloads folder, the Three Places sort, seven missions in a practice GitHub Desktop (make the `day1` branch, commit files separately, discard a change, publish, push), a rating of six commit messages, two written explanations, and a four-question exit ticket |
+| Day 2: Pull, undo, and Unity on your own branch | 40 min | Six missions on fetch, pull, a refused revert, a revert, an automatic merge, and push; one Commit Detective history; a commit-or-ignore sort; choosing the Unity Git ignore; ten Unity missions (commit, publish, make the `day2` branch, commit, publish the branch, recover, build, rename, push); two written explanations; and a four-question exit ticket |
+| Day 3: Working in a group | 40 min | Eight team missions (make the `day3` branch, merge it into main, rejected push, pull and merge, a conflict, push), folder ownership, ordering two team routines, a team repo agreement, six decisions in "A week with your team", seven Repo Rescue problems, two written explanations, and a three-question exit ticket |
 | My results | | Name and class period, a completion status, the turn-in steps, and a Word download |
 
 Use it beside the lesson plan: after students practice a step here, do the same step for
@@ -57,6 +57,8 @@ Progress is saved only in each student's own browser (localStorage), under the k
 `fgl:v1`. The key never changes, so uploading a new version of the site does not erase
 progress. On a shared computer, students should press Start over on the My results page.
 
+The results page also has three boxes where students type the branch names they used on Days 1, 2, and 3 in their real repositories. They appear in the Word file so you can look for them on GitHub.
+
 The written explanations are not graded by the site. They are there for you to read.
 
 ## How the practice GitHub Desktop works
@@ -81,3 +83,10 @@ The practice windows run a small simulator, not the real app. It is deliberately
 - The mock GitHub Desktop is `simui.js`, and the simulator behind it is `engine.js`.
 - The completion file and code are in `results.js`.
 - Colors and layout are in `style.css`.
+
+## Undo last step
+Both the GitHub Desktop practice and the File Explorer organize activity have an **Undo last step** button.
+It takes back one action at a time (a commit, a branch, a push, a discard, a move, a delete) and puts the
+missions back where they were, so a mistake no longer means starting over. Typing in the notepad counts as one
+step. Restart practice is still there, but it asks first. Undo is for the practice only, and points already
+earned stay earned.

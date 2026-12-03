@@ -44,6 +44,7 @@
             store.data.activities = store.data.activities || {};
             store.data.agreement = store.data.agreement || {};
             store.data.explain = store.data.explain || {};
+            store.data.branches = store.data.branches || {};
           }
         }
       } catch (e) { /* storage blocked or corrupt: start fresh */ }
